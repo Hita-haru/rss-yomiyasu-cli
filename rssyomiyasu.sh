@@ -7,7 +7,7 @@ else
     RSS_URL=$1
     if [ -n "${2:-}" ]; then
         if [[ $2 == "-l" ]]; then
-            if [ -n "${3:-} "]; then
+            if [ -n "${3:-}" ]; then
                 if [[ $3 =~ ^[0-9]+$ ]]; then
                     LIMIT=$3
                 else
@@ -32,17 +32,45 @@ else
                     exit 1
                 fi
             else
-                :
+                LIMIT=5
             fi
         else
-            :
+            LIMIT=5
         fi
     else
-        :
+        LIMIT=5
     fi
 fi
 
-LIMIT=${3:-5}
+help_mode() {
+    echo "Usage: rssyomiyasu <URL> [OPTION]"
+    echo "RSS reader with readable format"
+    printf "\t-h\t--help\t\tdisplay this help and exit\n"
+    printf "\t-n\t\t\toutput without using gum\n"
+    printf "\t-l <LIMIT>\t\t\tmaximum number of records to display(default:5)\n"
+    echo "Examples:"
+    printf "\trssyomiyasu https://example.com\n"
+    printf "\trssyomiyasu https://example.com -n\n"
+    printf "\trssyomiyasu --help\n"
+}
+
+render_card() {
+    local TITLE=$1
+    local DATE=$2
+    local URL=$3
+    local W_TITLE=$4
+    local W_DATE=$5
+    local W_URL=$6
+    local COL_TITLE
+    local COL_DATE
+    local COL_URL
+    
+    COL_TITLE=$(gum style --bold --foreground "#CCC" --border normal --border-foreground "#CCC" --border-background "#000" --width "$W_TITLE" --padding "0 1" -- "$TITLE")
+    COL_DATE=$(gum style --foreground "#CCC" --border normal --border-foreground "#CCC" --border-background "#000" --width "$W_DATE" --padding "0 1" -- "$DATE")
+    COL_URL=$(gum style --foreground "#CCC" --border normal --border-foreground "#CCC" --border-background "#000" --width "$W_URL" --padding "0 1" -- "$URL")
+
+    gum join --horizontal --align top "$COL_TITLE" "$COL_DATE" "$COL_URL"
+}
 
 fetch_rss() {
     curl -sSL -A "Mozilla/5.0" "$RSS_URL" | python3 -c '
@@ -92,8 +120,8 @@ nogum_mode() {
     echo
     printf "%-20s %-32s %s\n" "Title" "Date" "Link"
     printf "%-20s %-32s %s\n" "----" "----" "----"
-    fetch_rss | while IFS=$'\t' read -r TITLE DATE LINK; do
-        printf "%-20s %-32s %s\n" "$TITLE" "$DATE" "$LINK"
+    fetch_rss | while IFS=$'\t' read -r TITLE DATE URL; do
+        printf "%-20s %-32s %s\n" "$TITLE" "$DATE" "$URL"
     done
 }
 
@@ -113,37 +141,55 @@ gum_mode() {
             exit 1
         fi
     else
-        echo "[Error] gum is not installed. please install gum or run this tool with the -n option." >&2
-        exit 1
+        echo "[Warn ] gum is not installed. instead, we'll use nogum mode." >&2
+        nogum_mode
+        return
     fi
-}
 
-help_mode() {
-    echo "Usage: rssyomiyasu <URL> [OPTION]"
-    echo "RSS reader with readable format"
-    printf "\t-h\t--help\t\tdisplay this help and exit\n"
-    printf "\t-n\t\t\toutput without using gum\n"
-    printf "\t-l <LIMIT>\t\t\tmaximum number of records to display(default:5)\n"
-    echo "Examples:"
-    printf "\trssyomiyasu https://example.com\n"
-    printf "\trssyomiyasu https://example.com -n\n"
-    printf "\trssyomiyasu --help\n"
+    local TERM_COLS=$(tput cols 2>/dev/null || echo 80)
+    local CARD_WIDTH=$(( TERM_COLS > 120 ? 120 : TERM_COLS - 2 ))
+    local INNER_WIDTH=$(( CARD_WIDTH - 4 ))
+    local W_DATE=33
+    local W_TITLE=$(( (INNER_WIDTH - W_DATE) * 55 / 100 ))
+    local W_URL=$(( INNER_WIDTH - W_DATE - W_TITLE ))
+
+    gum style \
+        --foreground "#CCC" \
+        --background "#00F" \
+        --border rounded \
+        --border-foreground "#CCC" \
+        --border-background "#000" \
+        --align center \
+        --width "$CARD_WIDTH" \
+        --margin "1 0" \
+        --padding "0 1" \
+        "RSS-yomiyasu-CLI" \
+        "$(gum style --foreground 245 "$RSS_URL")"
+
+    local TIT_TITLE=$(gum style --bold --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_TITLE" --padding "0 1" -- "Title")
+    local TIT_DATE=$(gum style --bold --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_DATE" --padding "0 1" -- "Date")
+    local TIT_LINK=$(gum style --bold --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_URL" --padding "0 1" -- "URL")
+
+    gum join --horizontal --align top "$TIT_TITLE" "$TIT_DATE" "$TIT_LINK"
+
+    fetch_rss $(( W_TITLE - 2 )) $(( W_DATE - 2 )) $(( W_URL - 2 )) | while IFS=$'\t' read -r TITLE DATE URL; do
+        render_card "$TITLE" "$DATE" "$URL" "$W_TITLE" "$W_DATE" "$W_URL"
+    done
+
 }
 
 if [ -z "${1:-}" ]; then
     help_mode
-elif [[ $1 == "--help" ]]; then
+elif [[ $1 == "--help" || $1 == "-h" ]]; then
     help_mode
-elif [[ $1 == "-h" ]]; then
+elif [[ ${2:-} == "--help" || ${2:-} == "-h" ]]; then
     help_mode
-elif [ -z "${2:-}" ]; then
-    gum_mode
-elif [[ $2 == "-n" ]]; then
+elif [[ ${2:-} == "-n" ]]; then
     nogum_mode
-elif [[ $2 == "--help" ]]; then
-    help_mode
-elif [[ $2 == "-h" ]]; then
-    help_mode
+elif [[ ${2:-} == "-l" && ${4:-} == "-n" ]]; then
+    nogum_mode
+elif [ -z "${2:-}" ] || [[ ${2:-} == "-l" ]]; then
+    gum_mode
 else
     echo "[Error] something went wrong. please retry" >&2
 fi
