@@ -47,7 +47,7 @@ help_mode() {
     echo "RSS reader with readable format"
     printf "\t-h\t--help\t\tdisplay this help and exit\n"
     printf "\t-n\t\t\toutput without using gum\n"
-    printf "\t-l <LIMIT>\t\t\tmaximum number of records to display(default:5)\n"
+    printf "\t-l <LIMIT>\t\tmaximum number of records to display(default:5)\n"
     echo "Examples:"
     printf "\trssyomiyasu https://example.com\n"
     printf "\trssyomiyasu https://example.com -n\n"
@@ -65,9 +65,9 @@ render_card() {
     local COL_DATE
     local COL_URL
     
-    COL_TITLE=$(gum style --bold --foreground "#CCC" --border normal --border-foreground "#CCC" --border-background "#000" --width "$W_TITLE" --padding "0 1" -- "$TITLE")
-    COL_DATE=$(gum style --foreground "#CCC" --border normal --border-foreground "#CCC" --border-background "#000" --width "$W_DATE" --padding "0 1" -- "$DATE")
-    COL_URL=$(gum style --foreground "#CCC" --border normal --border-foreground "#CCC" --border-background "#000" --width "$W_URL" --padding "0 1" -- "$URL")
+    COL_TITLE=$(gum style --bold --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_TITLE" --padding "0 1" -- "$TITLE")
+    COL_DATE=$(gum style --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_DATE" --padding "0 1" -- "$DATE")
+    COL_URL=$(gum style --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_URL" --padding "0 1" -- "$URL")
 
     gum join --horizontal --align top "$COL_TITLE" "$COL_DATE" "$COL_URL"
 }
