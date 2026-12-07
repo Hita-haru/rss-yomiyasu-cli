@@ -163,7 +163,7 @@ gum_mode() {
         --width "$CARD_WIDTH" \
         --margin "1 0" \
         --padding "0 1" \
-        "RSS-yomiyasu-CLI" \
+        "RSS-Yomiyasu-CLI" \
         "$(gum style --foreground 245 "$RSS_URL")"
 
     local TIT_TITLE=$(gum style --bold --foreground "#CCC" --background "#00F" --border rounded --border-foreground "#CCC" --border-background "#000" --width "$W_TITLE" --padding "0 1" -- "Title")
